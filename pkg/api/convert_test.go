@@ -40,6 +40,12 @@ func Test_Conversions(t *testing.T) {
 		expectError bool
 	}{
 		{
+			description: "Nil value",
+			value:       nil,
+			target:      new(int64),
+			expectError: true,
+		},
+		{
 			description: "String conversion",
 			value:       "string",
 			target:      new(string),

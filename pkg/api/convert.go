@@ -25,6 +25,11 @@ import (
 //
 // (1) TODO: support other key types, such as numeric and attempt conversion from the string key
 func Convert(value interface{}, target interface{}) error {
+	// JS null/undefined arrive as nil and have no type to convert from
+	if value == nil {
+		return fmt.Errorf("cannot convert null or undefined to %T", target)
+	}
+
 	if reflect.TypeOf(target).Kind() != reflect.Pointer {
 		return fmt.Errorf("target must be a pointer")
 	}
