@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -256,11 +257,24 @@ func (h *podHelper) AttachEphemeralContainer(
 	for _, c := range pod.Spec.EphemeralContainers {
 		if c.Name == container.Name {
 			if options.IgnoreIfExists {
+				// ephemeral containers are immutable: an existing one keeps its original image
+				fmt.Fprintf(
+					os.Stderr,
+					"xk6-disruptor: pod %s/%s already has ephemeral container %q (image %q); "+
+						"reusing it, requested image %q is NOT applied (recreate the pod to change it)\n",
+					h.namespace, podName, c.Name, c.Image, container.Image,
+				)
 				return nil
 			}
 			return fmt.Errorf("ephemeral container %s already exists", container.Name)
 		}
 	}
+
+	fmt.Fprintf(
+		os.Stderr,
+		"xk6-disruptor: attaching ephemeral container %q with image %q to pod %s/%s\n",
+		container.Name, container.Image, h.namespace, podName,
+	)
 
 	podJSON, err := json.Marshal(pod)
 	if err != nil {

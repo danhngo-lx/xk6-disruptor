@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/danhngo-lx/xk6-disruptor/pkg/internal/version"
@@ -121,9 +122,12 @@ func (c *PodAgentVisitor) injectDisruptorAgent(ctx context.Context, pod corev1.P
 	)
 
 	image := c.options.AgentImage
+	source := "agentImage option"
 	if image == "" {
 		image = version.AgentImage()
+		source = "default (env " + version.AgentImageEnvVar + " or build-time version)"
 	}
+	fmt.Fprintf(os.Stderr, "xk6-disruptor: agent image for pod %s/%s: %q (from %s)\n", pod.Namespace, pod.Name, image, source)
 
 	agentContainer := corev1.EphemeralContainer{
 		EphemeralContainerCommon: corev1.EphemeralContainerCommon{
