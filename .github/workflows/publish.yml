@@ -58,10 +58,16 @@ jobs:
           echo "VERSION=$VERSION" >> $GITHUB_ENV
           echo "PKG_VERSION=$PKG_VERSION" >> $GITHUB_ENV
           echo "IMAGE_VERSION=$IMAGE_VERSION" >> $GITHUB_ENV
+      - name: get k6 version
+        # Without this xk6 builds against k6@latest, which needs a newer Go than this job has.
+        run: |
+          K6_VERSION=$(cat go.mod | grep "go.k6.io/k6" | cut -d' ' -f 2)
+          echo "K6_VERSION=$K6_VERSION" >> $GITHUB_ENV
       - name: build and package disruptor
         env:
           VERSION: ${{ env.VERSION }}
           PKG_VERSION: ${{ env.PKG_VERSION }}
+          K6_VERSION: ${{ env.K6_VERSION }}
         run: |
           if [[ -n $VERSION ]]; then 
             VERSION="-v $VERSION"
