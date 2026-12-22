@@ -50,7 +50,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     -k|--k6-version)
-      K6_VERSION="$2"
+      K6_ARG="$2"
       shift
       ;;
     -o|--os)
@@ -118,6 +118,7 @@ fi
 
   export GOARCH=$ARCH
   export GOOS=$OS
-  xk6 build $K6_VERSION --with $MOD=${REPLACE} --output $BUILD/$BINARY
+  # K6_ARG (from -k) is positional; K6_VERSION in the environment is read by xk6 itself.
+  xk6 build $K6_ARG --with $MOD=${REPLACE} --output $BUILD/$BINARY
 )
 
