@@ -3,7 +3,9 @@ package api
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/grafana/sobek"
 	"go.k6.io/k6/js/common"
@@ -208,5 +210,73 @@ func TestFormatPodSelector(t *testing.T) {
 				t.Errorf("FormatPodSelector(%v, %v) = %q, want %q", tc.include, tc.exclude, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestTrackWithParams_TagsEverySampleWithFaultParams(t *testing.T) {
+	t.Parallel()
+
+	m, vu, samples := newTestSetup(t)
+	params := `{"delay":"800ms","duration":"5m0s"}`
+
+	err := m.TrackWithParams(vu.Context(), vu, "network_shaping", TargetInfo{Disruptor: "pod"}, params, func() error { return nil })
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	got := drain(samples)
+	if len(got) == 0 {
+		t.Fatal("no samples emitted")
+	}
+	for _, s := range got {
+		if v, _ := s.Tags.Get("fault_params"); v != params {
+			t.Errorf("%s fault_params tag = %q, want %q", s.Metric.Name, v, params)
+		}
+	}
+}
+
+func TestTrack_OmitsFaultParamsTagWhenEmpty(t *testing.T) {
+	t.Parallel()
+
+	m, vu, samples := newTestSetup(t)
+	if err := m.Track(vu.Context(), vu, "http", TargetInfo{Disruptor: "pod"}, func() error { return nil }); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	for _, s := range drain(samples) {
+		if _, ok := s.Tags.Get("fault_params"); ok {
+			t.Errorf("%s: fault_params tag should be absent when params are empty", s.Metric.Name)
+		}
+	}
+}
+
+func TestFaultParams(t *testing.T) {
+	t.Parallel()
+
+	type fault struct {
+		Delay  time.Duration `js:"delay"`
+		Loss   float32       `js:"loss"`
+		Iface  string        `js:"interface"`
+		Hidden string        `js:"-"`
+		Unset  string        `js:"unset"`
+	}
+
+	got := FaultParams(fault{Delay: 800 * time.Millisecond, Loss: 0.5, Iface: "eth0"}, 5*time.Minute)
+	want := `{"delay":"800ms","duration":"5m0s","interface":"eth0","loss":0.5}`
+	if got != want {
+		t.Errorf("FaultParams = %s, want %s", got, want)
+	}
+
+	if got := FaultParams(nil, 0); got != "" {
+		t.Errorf("FaultParams(nil, 0) = %q, want empty", got)
+	}
+	if got := FaultParams(nil, time.Minute); got != `{"duration":"1m0s"}` {
+		t.Errorf("duration-only = %q", got)
+	}
+
+	big := FaultParams(struct {
+		Body string `js:"body"`
+	}{Body: strings.Repeat("x", 2000)}, 0)
+	if len([]rune(big)) > maxFaultParamsLen {
+		t.Errorf("params not truncated: %d runes", len([]rune(big)))
 	}
 }

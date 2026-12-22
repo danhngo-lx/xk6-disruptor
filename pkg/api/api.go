@@ -120,7 +120,7 @@ func (p *jsProtocolFaultInjector) InjectHTTPFaults(args ...sobek.Value) {
 		}
 	}
 
-	err = p.tracker.track(p.ctx, "http", func() error {
+	err = p.tracker.track(p.ctx, "http", FaultParams(fault, duration), func() error {
 		return p.ProtocolFaultInjector.InjectHTTPFaults(p.ctx, fault, duration, opts)
 	})
 	if err != nil {
@@ -155,7 +155,7 @@ func (p *jsProtocolFaultInjector) InjectHTTPResetPeerFaults(args ...sobek.Value)
 		}
 	}
 
-	err = p.tracker.track(p.ctx, "http_reset_peer", func() error {
+	err = p.tracker.track(p.ctx, "http_reset_peer", FaultParams(fault, duration), func() error {
 		return p.ProtocolFaultInjector.InjectHTTPResetPeerFaults(p.ctx, fault, duration, opts)
 	})
 	if err != nil {
@@ -189,7 +189,7 @@ func (p *jsProtocolFaultInjector) InjectGrpcFaults(args ...sobek.Value) {
 		}
 	}
 
-	err = p.tracker.track(p.ctx, "grpc", func() error {
+	err = p.tracker.track(p.ctx, "grpc", FaultParams(fault, duration), func() error {
 		return p.ProtocolFaultInjector.InjectGrpcFaults(p.ctx, fault, duration, opts)
 	})
 	if err != nil {
@@ -217,7 +217,7 @@ func (p *jsPodFaultInjector) TerminatePods(args ...sobek.Value) {
 		common.Throw(p.rt, fmt.Errorf("invalid fault argument: %w", err))
 	}
 
-	err = p.tracker.track(p.ctx, "terminate", func() error {
+	err = p.tracker.track(p.ctx, "terminate", FaultParams(fault, 0), func() error {
 		// TODO: return list of pods terminated
 		_, e := p.PodFaultInjector.TerminatePods(p.ctx, fault)
 		return e
@@ -253,7 +253,7 @@ func (p *jsDNSFaultInjector) InjectDNSFaults(args ...sobek.Value) {
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err = p.tracker.track(p.ctx, "dns", func() error {
+	err = p.tracker.track(p.ctx, "dns", FaultParams(fault, duration), func() error {
 		return p.DNSFaultInjector.InjectDNSFaults(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -287,7 +287,7 @@ func (p *jsNetworkShapingFaultInjector) InjectNetworkShapingFaults(args ...sobek
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err = p.tracker.track(p.ctx, "network_shaping", func() error {
+	err = p.tracker.track(p.ctx, "network_shaping", FaultParams(fault, duration), func() error {
 		return p.NetworkShapingFaultInjector.InjectNetworkShapingFaults(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -321,7 +321,7 @@ func (p *jsNetworkPartitionFaultInjector) InjectNetworkPartition(args ...sobek.V
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err = p.tracker.track(p.ctx, "network_partition", func() error {
+	err = p.tracker.track(p.ctx, "network_partition", FaultParams(fault, duration), func() error {
 		return p.NetworkPartitionFaultInjector.InjectNetworkPartition(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -355,7 +355,7 @@ func (p *jsCPUStressFaultInjector) InjectCPUStress(args ...sobek.Value) {
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err = p.tracker.track(p.ctx, "cpu_stress", func() error {
+	err = p.tracker.track(p.ctx, "cpu_stress", FaultParams(fault, duration), func() error {
 		return p.CPUStressFaultInjector.InjectCPUStress(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -389,7 +389,7 @@ func (p *jsMemoryStressFaultInjector) InjectMemoryStress(args ...sobek.Value) {
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err = p.tracker.track(p.ctx, "memory_stress", func() error {
+	err = p.tracker.track(p.ctx, "memory_stress", FaultParams(fault, duration), func() error {
 		return p.MemoryStressFaultInjector.InjectMemoryStress(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -427,7 +427,7 @@ func (p *jsCrashLoopFaultInjector) InjectCrashLoopFault(args ...sobek.Value) {
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err = p.tracker.track(p.ctx, "crash_loop", func() error {
+	err = p.tracker.track(p.ctx, "crash_loop", FaultParams(fault, duration), func() error {
 		return p.CrashLoopFaultInjector.InjectCrashLoopFault(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -465,7 +465,7 @@ func (p *jsDiskFillFaultInjector) InjectDiskFill(args ...sobek.Value) {
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err = p.tracker.track(p.ctx, "disk_fill", func() error {
+	err = p.tracker.track(p.ctx, "disk_fill", FaultParams(fault, duration), func() error {
 		return p.DiskFillFaultInjector.InjectDiskFill(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -499,7 +499,7 @@ func (p *jsIOStressFaultInjector) InjectIOStress(args ...sobek.Value) {
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err = p.tracker.track(p.ctx, "io_stress", func() error {
+	err = p.tracker.track(p.ctx, "io_stress", FaultParams(fault, duration), func() error {
 		return p.IOStressFaultInjector.InjectIOStress(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -633,7 +633,7 @@ func (p *jsNetworkFaultInjector) InjectNetworkFaults(args ...sobek.Value) {
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err = p.tracker.track(p.ctx, "network", func() error {
+	err = p.tracker.track(p.ctx, "network", FaultParams(fault, duration), func() error {
 		return p.NetworkFaultInjector.InjectNetworkFaults(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -823,7 +823,7 @@ func (p *jsReplicaChangeFaultInjector) ScaleReplicas(args ...sobek.Value) {
 		}
 	}
 
-	err := p.tracker.track(p.ctx, "replica_change", func() error {
+	err := p.tracker.track(p.ctx, "replica_change", FaultParams(fault, duration), func() error {
 		return p.ReplicaChangeFaultInjector.ScaleReplicas(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -942,7 +942,7 @@ func (p *jsNodeDrainFaultInjector) Drain(args ...sobek.Value) {
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err := p.tracker.track(p.ctx, "drain", func() error {
+	err := p.tracker.track(p.ctx, "drain", FaultParams(fault, duration), func() error {
 		return p.NodeDisruptor.Drain(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -973,7 +973,7 @@ func (p *jsNodeTaintFaultInjector) TaintNode(args ...sobek.Value) {
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err := p.tracker.track(p.ctx, "taint", func() error {
+	err := p.tracker.track(p.ctx, "taint", FaultParams(fault, duration), func() error {
 		return p.NodeDisruptor.TaintNode(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -1004,7 +1004,7 @@ func (p *jsNodeCPUStressFaultInjector) InjectCPUStress(args ...sobek.Value) {
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err := p.tracker.track(p.ctx, "cpu_stress", func() error {
+	err := p.tracker.track(p.ctx, "cpu_stress", FaultParams(fault, duration), func() error {
 		return p.NodeDisruptor.InjectCPUStress(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -1035,7 +1035,7 @@ func (p *jsNodeMemoryStressFaultInjector) InjectMemoryStress(args ...sobek.Value
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err := p.tracker.track(p.ctx, "memory_stress", func() error {
+	err := p.tracker.track(p.ctx, "memory_stress", FaultParams(fault, duration), func() error {
 		return p.NodeDisruptor.InjectMemoryStress(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -1066,7 +1066,7 @@ func (p *jsNodeIOStressFaultInjector) InjectIOStress(args ...sobek.Value) {
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err := p.tracker.track(p.ctx, "io_stress", func() error {
+	err := p.tracker.track(p.ctx, "io_stress", FaultParams(fault, duration), func() error {
 		return p.NodeDisruptor.InjectIOStress(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -1092,7 +1092,7 @@ func (p *jsNodeKubeletKillInjector) InjectKubeletServiceKill(args ...sobek.Value
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err := p.tracker.track(p.ctx, "kubelet_kill", func() error {
+	err := p.tracker.track(p.ctx, "kubelet_kill", FaultParams(nil, duration), func() error {
 		return p.NodeDisruptor.InjectKubeletServiceKill(p.ctx, duration)
 	})
 	if err != nil {
@@ -1264,7 +1264,7 @@ func (p *jsWebhookConfigFaultInjector) InjectWebhookConfigFault(args ...sobek.Va
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err := p.tracker.track(p.ctx, "webhook_config", func() error {
+	err := p.tracker.track(p.ctx, "webhook_config", FaultParams(fault, duration), func() error {
 		return p.WebhookConfigFaultInjector.InjectWebhookConfigFault(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -1371,7 +1371,7 @@ func (p *jsFillerWorkloadFaultInjector) InjectFillerWorkload(args ...sobek.Value
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err := p.tracker.track(p.ctx, "filler_workload", func() error {
+	err := p.tracker.track(p.ctx, "filler_workload", FaultParams(fault, duration), func() error {
 		return p.FillerWorkloadFaultInjector.InjectFillerWorkload(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -1476,7 +1476,7 @@ func (p *jsVirtualServiceFaultInjector) InjectFaultInjection(args ...sobek.Value
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err := p.tracker.track(p.ctx, "istio_vs_fault_injection", func() error {
+	err := p.tracker.track(p.ctx, "istio_vs_fault_injection", FaultParams(fault, duration), func() error {
 		return p.VirtualServiceFaultInjector.InjectFaultInjection(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -1508,7 +1508,7 @@ func (p *jsVirtualServiceMisrouteInjector) InjectMisroute(args ...sobek.Value) {
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err := p.tracker.track(p.ctx, "istio_vs_misroute", func() error {
+	err := p.tracker.track(p.ctx, "istio_vs_misroute", FaultParams(fault, duration), func() error {
 		return p.VirtualServiceMisrouteInjector.InjectMisroute(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -1621,7 +1621,7 @@ func (p *jsDestinationRuleTLSFaultInjector) InjectTLSFault(args ...sobek.Value) 
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err := p.tracker.track(p.ctx, "istio_dr_tls", func() error {
+	err := p.tracker.track(p.ctx, "istio_dr_tls", FaultParams(fault, duration), func() error {
 		return p.DestinationRuleTLSFaultInjector.InjectTLSFault(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -1719,7 +1719,7 @@ func (p *jsPeerAuthenticationMTLSFaultInjector) InjectMTLSFault(args ...sobek.Va
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err := p.tracker.track(p.ctx, "istio_pa_mtls", func() error {
+	err := p.tracker.track(p.ctx, "istio_pa_mtls", FaultParams(fault, duration), func() error {
 		return p.PeerAuthenticationMTLSFaultInjector.InjectMTLSFault(p.ctx, fault, duration)
 	})
 	if err != nil {
@@ -1817,7 +1817,7 @@ func (p *jsAuthorizationPolicyDenyFaultInjector) InjectDenyFault(args ...sobek.V
 		common.Throw(p.rt, fmt.Errorf("invalid duration argument: %w", err))
 	}
 
-	err := p.tracker.track(p.ctx, "istio_authz_deny", func() error {
+	err := p.tracker.track(p.ctx, "istio_authz_deny", FaultParams(fault, duration), func() error {
 		return p.AuthorizationPolicyDenyFaultInjector.InjectDenyFault(p.ctx, fault, duration)
 	})
 	if err != nil {

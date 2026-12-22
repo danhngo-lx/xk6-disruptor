@@ -2,7 +2,9 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"reflect"
 	"sort"
 	"strings"
 	"time"
@@ -58,6 +60,19 @@ func (m *Metrics) Track(
 	target TargetInfo,
 	fn func() error,
 ) error {
+	return m.TrackWithParams(ctx, vu, faultType, target, "", fn)
+}
+
+// TrackWithParams is Track plus a fault_params tag describing what was injected
+// (see FaultParams). An empty params string omits the tag.
+func (m *Metrics) TrackWithParams(
+	ctx context.Context,
+	vu modules.VU,
+	faultType string,
+	target TargetInfo,
+	params string,
+	fn func() error,
+) error {
 	if m == nil || vu == nil {
 		return fn()
 	}
@@ -67,6 +82,9 @@ func (m *Metrics) Track(
 	}
 
 	base := buildTags(state, faultType, target)
+	if params != "" {
+		base.SetTag("fault_params", params)
+	}
 	start := time.Now()
 
 	pushSample(ctx, state.Samples, m.FaultActive, base, 1)
@@ -190,11 +208,61 @@ func newTracker(vu modules.VU, m *Metrics, target TargetInfo) *tracker {
 }
 
 // track wraps fn with start/stop emission for the given fault type.
-func (t *tracker) track(ctx context.Context, faultType string, fn func() error) error {
+func (t *tracker) track(ctx context.Context, faultType string, params string, fn func() error) error {
 	if t == nil || t.metrics == nil {
 		return fn()
 	}
-	return t.metrics.Track(ctx, t.vu, faultType, t.target, fn)
+	return t.metrics.TrackWithParams(ctx, t.vu, faultType, t.target, params, fn)
+}
+
+// maxFaultParamsLen caps the fault_params tag so a huge fault body can't bloat
+// every sample.
+const maxFaultParamsLen = 512
+
+// FaultParams serializes what a fault injection was asked to do into a compact,
+// stable JSON string for the fault_params tag. fault is a disruptor fault struct
+// (or nil); its non-zero fields are keyed by their `js` tag. duration is the
+// requested fault duration (0 = omitted, e.g. one-shot faults).
+func FaultParams(fault interface{}, duration time.Duration) string {
+	out := map[string]interface{}{}
+	if fault != nil {
+		v := reflect.ValueOf(fault)
+		for v.Kind() == reflect.Ptr && !v.IsNil() {
+			v = v.Elem()
+		}
+		if v.Kind() == reflect.Struct {
+			t := v.Type()
+			for i := 0; i < t.NumField(); i++ {
+				f := t.Field(i)
+				if !f.IsExported() || v.Field(i).IsZero() {
+					continue
+				}
+				name := f.Tag.Get("js")
+				if name == "" || name == "-" {
+					name = f.Name
+				}
+				if d, ok := v.Field(i).Interface().(time.Duration); ok {
+					out[name] = d.String()
+				} else {
+					out[name] = v.Field(i).Interface()
+				}
+			}
+		}
+	}
+	if duration > 0 {
+		out["duration"] = duration.String()
+	}
+	if len(out) == 0 {
+		return ""
+	}
+	b, err := json.Marshal(out)
+	if err != nil {
+		return ""
+	}
+	if len(b) > maxFaultParamsLen {
+		return string(b[:maxFaultParamsLen-1]) + "…"
+	}
+	return string(b)
 }
 
 // emitTargetsSelected reports how many targets the disruptor's selector matched.
