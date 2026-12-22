@@ -37,7 +37,8 @@ jobs:
         env:
           K6_VERSION: ${{ env.K6_VERSION }}
         run: |
-          go install go.k6.io/xk6/cmd/xk6@latest
+          # Pinned: xk6 >= 1.4 needs a newer Go than the 1.25 toolchain installed above.
+          go install go.k6.io/xk6/cmd/xk6@v1.3.0
           xk6 build --with $(go list -m)=.
 
   build-with-xk6-docker:
@@ -112,3 +113,6 @@ jobs:
           persist-credentials: false
       - name: Codespell test
         uses: codespell-project/actions-codespell@8f01853be192eb0f849a5c7d721450e7a467c579 # v2.2
+        with:
+          # pkg/disruptors/commads.go is a (public) filename typo referenced from the docs.
+          ignore_words_list: commads

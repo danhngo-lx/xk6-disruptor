@@ -59,11 +59,11 @@ func TestNodePoolDisruptor_Cleanup(t *testing.T) {
 	// Create the filler out-of-band (bypassing the duration wait) and confirm
 	// Cleanup deletes it.
 	fault := FillerWorkloadFault{Replicas: 1, CPUPerReplica: "100m"}
-	nd, ok := d.(*nodePoolDisruptor)
+	npd, ok := d.(*nodePoolDisruptor)
 	if !ok {
 		t.Fatalf("expected *nodePoolDisruptor, got %T", d)
 	}
-	if err := nd.helper.CreateFiller(t.Context(), helperFillerSpec(nd, fault)); err != nil {
+	if err := npd.helper.CreateFiller(t.Context(), helperFillerSpec(npd, fault)); err != nil {
 		t.Fatalf("CreateFiller: %v", err)
 	}
 
@@ -77,10 +77,10 @@ func TestNodePoolDisruptor_Cleanup(t *testing.T) {
 	}
 }
 
-func helperFillerSpec(nd *nodePoolDisruptor, fault FillerWorkloadFault) helpers.FillerSpec {
+func helperFillerSpec(npd *nodePoolDisruptor, fault FillerWorkloadFault) helpers.FillerSpec {
 	return helpers.FillerSpec{
-		Name:      nd.name,
-		Namespace: nd.namespace,
+		Name:      npd.name,
+		Namespace: npd.namespace,
 		Replicas:  fault.Replicas,
 		CPU:       fault.CPUPerReplica,
 		Memory:    fault.MemoryPerReplica,
