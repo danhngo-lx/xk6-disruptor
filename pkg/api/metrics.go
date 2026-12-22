@@ -215,6 +215,36 @@ func (t *tracker) track(ctx context.Context, faultType string, params string, fn
 	return t.metrics.TrackWithParams(ctx, t.vu, faultType, t.target, params, fn)
 }
 
+// faultFields returns the non-zero exported fields of a fault struct keyed by
+// their `js` tag (or field name). Non-structs and nil yield an empty map.
+func faultFields(fault interface{}) map[string]interface{} {
+	out := map[string]interface{}{}
+	v := reflect.ValueOf(fault)
+	for v.Kind() == reflect.Ptr && !v.IsNil() {
+		v = v.Elem()
+	}
+	if v.Kind() != reflect.Struct {
+		return out
+	}
+	t := v.Type()
+	for i := range t.NumField() {
+		f := t.Field(i)
+		if !f.IsExported() || v.Field(i).IsZero() {
+			continue
+		}
+		name := f.Tag.Get("js")
+		if name == "" || name == "-" {
+			name = f.Name
+		}
+		if d, ok := v.Field(i).Interface().(time.Duration); ok {
+			out[name] = d.String()
+		} else {
+			out[name] = v.Field(i).Interface()
+		}
+	}
+	return out
+}
+
 // maxFaultParamsLen caps the fault_params tag so a huge fault body can't bloat
 // every sample.
 const maxFaultParamsLen = 512
@@ -224,31 +254,7 @@ const maxFaultParamsLen = 512
 // (or nil); its non-zero fields are keyed by their `js` tag. duration is the
 // requested fault duration (0 = omitted, e.g. one-shot faults).
 func FaultParams(fault interface{}, duration time.Duration) string {
-	out := map[string]interface{}{}
-	if fault != nil {
-		v := reflect.ValueOf(fault)
-		for v.Kind() == reflect.Ptr && !v.IsNil() {
-			v = v.Elem()
-		}
-		if v.Kind() == reflect.Struct {
-			t := v.Type()
-			for i := 0; i < t.NumField(); i++ {
-				f := t.Field(i)
-				if !f.IsExported() || v.Field(i).IsZero() {
-					continue
-				}
-				name := f.Tag.Get("js")
-				if name == "" || name == "-" {
-					name = f.Name
-				}
-				if d, ok := v.Field(i).Interface().(time.Duration); ok {
-					out[name] = d.String()
-				} else {
-					out[name] = v.Field(i).Interface()
-				}
-			}
-		}
-	}
+	out := faultFields(fault)
 	if duration > 0 {
 		out["duration"] = duration.String()
 	}

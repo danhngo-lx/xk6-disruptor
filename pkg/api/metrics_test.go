@@ -219,7 +219,8 @@ func TestTrackWithParams_TagsEverySampleWithFaultParams(t *testing.T) {
 	m, vu, samples := newTestSetup(t)
 	params := `{"delay":"800ms","duration":"5m0s"}`
 
-	err := m.TrackWithParams(vu.Context(), vu, "network_shaping", TargetInfo{Disruptor: "pod"}, params, func() error { return nil })
+	target := TargetInfo{Disruptor: "pod"}
+	err := m.TrackWithParams(vu.Context(), vu, "network_shaping", target, params, func() error { return nil })
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
